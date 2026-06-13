@@ -5,6 +5,29 @@
 
 import requests
 from datetime import date
+import os
+import smtplib
+from email.mime.text import MIMEText
+
+api_key = os.environ.get("WEATHER_API_KEY")
+# Add it on GitHub: repo Settings -> Secrets and variables
+# -> Actions -> New repository secret -> name WEATHER_API_KEY
+
+
+def send_email(summary_text):
+    sender = os.environ.get("EMAIL_SENDER")
+    password = os.environ.get("EMAIL_PASSWORD")  # Gmail App Password
+    receiver = os.environ.get("EMAIL_RECEIVER")
+
+    msg = MIMEText(summary_text)
+    msg["Subject"] = "Pulse - Daily Summary"
+    msg["From"] = sender
+    msg["To"] = receiver
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        server.login(sender, password)
+        server.send_message(msg)
+    print("Email sent.")
 
 
 # -- FUNCTION 1: Weather -----------------------------------------
@@ -34,12 +57,29 @@ def get_quote():
         return f"Quote unavailable ({e})"
 
 
-# -- FUNCTION 3: Build the summary
+# -- FUNCTION 3: This day in history ------------------------------
+def get_history():
+    today = date.today()
+    url = f"http://numbersapi.com/{today.month}/{today.day}/date"
+
+    # Trick the server into thinking we are a normal web browser
+    headers = {"User-Agent": "Mozilla/5.0"}
+
+    try:
+        response = requests.get(url, headers=headers, timeout=10)
+        response.raise_for_status()
+        return response.text.strip()
+    except Exception as e:
+        return f"History unavailable ({e})"
+
+
+# -- FUNCTION 4: Build the summary
 def build_summary():
     """Assemble the full daily summary from all data sources."""
     today = date.today().strftime("%A, %d %B %Y")  # e.g., Monday, 08 June 2020
     weather = get_weather()
     quote = get_quote()
+    history = get_history()
 
     summary = f"""
 ===========================
@@ -52,6 +92,9 @@ WEATHER
 
 TODAY'S QUOTE
 {quote}
+
+THIS DAY IN HISTORY
+{history}
 
 ===========================
 """

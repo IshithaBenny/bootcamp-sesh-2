@@ -31,6 +31,8 @@ jobs:
 
       # Step 4: Run your bot
       - name: Run Pulse bot
+        env:
+          WEATHER_API_KEY: ${{ secrets.WEATHER_API_KEY }}
         run: python bot.py
 
       # Step 5: Save the outputs so you can download it
